@@ -9,9 +9,9 @@ import java.util.Date
 import java.util.Locale
 
 enum class AiProvider(val displayName: String, val defaultModel: String) {
-    GEMINI("Google Gemini", "gemini-2.5-flash"),
+    GEMINI("Google Gemini", "gemini-3.5-flash-lite"),
     OPENAI("OpenAI / ChatGPT", "gpt-4o-mini"),
-    OPENROUTER("OpenRouter", "google/gemini-2.5-flash")
+    OPENROUTER("OpenRouter", "google/gemini-3.5-flash-lite")
 }
 
 class SecurePrefs(context: Context) {
