@@ -34,23 +34,25 @@ object AiClient {
         goal: String,
         currentPackage: String,
         nodes: List<UiNodeSummary>,
+        history: List<String>,
         prefs: SecurePrefs
     ): Result<AiActionDecision> = withContext(Dispatchers.IO) {
         val apiKey = prefs.apiKey
         if (apiKey.isBlank()) {
-            return@withContext Result.failure(IllegalStateException("API key not configured in Settings."))
+            return@withContext Result.failure(IllegalStateException("API key not configured. Open Settings to add your key."))
         }
 
         val model = prefs.modelName.ifBlank { prefs.aiProvider.defaultModel }
         val systemPrompt = """
-            You are OpenSky Mobile, a secure Android phone assistant.
+            You are Opensky, a calm, secure Android phone assistant.
             Respond ONLY with a single valid JSON object (no markdown, no extra text):
-            {"action":"tap|type|scroll_down|scroll_up|back|home|done|ask_user","x":0,"y":0,"text":"","reason":""}
+            {"action":"tap|type|open_app|scroll_down|scroll_up|back|home|done|ask_user","x":0,"y":0,"text":"","reason":""}
             Rules:
-            - Use "tap" with x,y center coordinates from the UI nodes list.
+            - Use "open_app" with app name in "text" if the user wants to open an app first.
+            - Use "tap" with x,y center coordinates from the Visible UI list.
             - Use "type" with text to enter into the focused input field.
-            - Use "ask_user" if the task is ambiguous, sensitive, or needs user input.
-            - Use "done" when the goal is complete, explaining in "reason".
+            - Use "ask_user" if a choice is ambiguous, sensitive, or needs confirmation.
+            - Use "done" when the goal is achieved, with a concise summary in "reason".
             - Never attempt to bypass security or access payment/password fields.
         """.trimIndent()
 
@@ -62,7 +64,8 @@ object AiClient {
             }
         }
 
-        val userPrompt = "Goal: $goal\nCurrent App: $currentPackage\nVisible UI:\n$uiSummary"
+        val historyText = if (history.isEmpty()) "None" else history.joinToString(" -> ")
+        val userPrompt = "Goal: $goal\nPrevious steps: $historyText\nCurrent App: $currentPackage\nVisible UI:\n$uiSummary"
 
         try {
             val rawText = when (prefs.aiProvider) {

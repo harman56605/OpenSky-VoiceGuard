@@ -9,6 +9,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
 
+data class RecordingResult(
+    val pcm: ShortArray,
+    val error: String? = null
+)
+
 class AudioRecorder {
 
     companion object {
@@ -17,26 +22,31 @@ class AudioRecorder {
 
     @SuppressLint("MissingPermission")
     suspend fun recordUntilStopped(
-        maxDurationMs: Long = 8000L,
+        maxDurationMs: Long = 6000L,
         onAmplitude: (Float) -> Unit = {},
         shouldStop: () -> Boolean
-    ): ShortArray = withContext(Dispatchers.IO) {
+    ): RecordingResult = withContext(Dispatchers.IO) {
         val minBuf = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT
-        ).coerceAtLeast(3200)
-
-        val recorder = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            minBuf * 2
         )
+        if (minBuf <= 0) {
+            return@withContext RecordingResult(
+                ShortArray(0),
+                "Microphone buffer unavailable on this device."
+            )
+        }
+
+        val bufSize = (minBuf * 2).coerceAtLeast(6400)
+        val recorder = createRecorder(bufSize)
+            ?: return@withContext RecordingResult(
+                ShortArray(0),
+                "Could not initialize microphone. Check if another app is using it."
+            )
 
         val chunks = ArrayList<ShortArray>()
-        val buffer = ShortArray(1600) // 100ms chunks
+        val buffer = ShortArray(1600)
         val startTime = System.currentTimeMillis()
 
         try {
@@ -53,13 +63,24 @@ class AudioRecorder {
                     }
                     val rms = sqrt(sumSq / read).toFloat() / 32768f
                     onAmplitude((rms * 6f).coerceIn(0f, 1f))
+                } else if (read < 0) {
+                    break
                 }
             }
+        } catch (t: Throwable) {
+            return@withContext RecordingResult(
+                ShortArray(0),
+                "Recording failed: ${t.message ?: "Unknown error"}"
+            )
         } finally {
             try {
-                recorder.stop()
-            } catch (_: Exception) {}
-            recorder.release()
+                if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    recorder.stop()
+                }
+            } catch (_: Throwable) {}
+            try {
+                recorder.release()
+            } catch (_: Throwable) {}
         }
 
         val total = chunks.sumOf { it.size }
@@ -69,6 +90,33 @@ class AudioRecorder {
             c.copyInto(result, offset)
             offset += c.size
         }
-        result
+        RecordingResult(result, null)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun createRecorder(bufSize: Int): AudioRecord? {
+        val sources = listOf(
+            MediaRecorder.AudioSource.MIC,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.DEFAULT
+        )
+        for (src in sources) {
+            try {
+                val rec = AudioRecord(
+                    src,
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    bufSize
+                )
+                if (rec.state == AudioRecord.STATE_INITIALIZED) {
+                    return rec
+                }
+                rec.release()
+            } catch (_: Throwable) {
+                // Try next audio source
+            }
+        }
+        return null
     }
 }

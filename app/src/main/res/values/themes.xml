@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.OpenSky" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.OpenSky" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#22365F</item>
+        <item name="android:navigationBarColor">#101C3A</item>
+        <item name="android:windowBackground">#101C3A</item>
+    </style>
 </resources>

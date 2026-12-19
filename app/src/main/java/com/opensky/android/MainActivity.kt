@@ -10,9 +10,9 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -25,6 +25,8 @@ import com.opensky.android.ui.AiSettingsScreen
 import com.opensky.android.ui.MainScreen
 import com.opensky.android.ui.SecuritySettingsScreen
 import com.opensky.android.ui.VoiceEnrollScreen
+import com.opensky.android.ui.theme.OpenSkyColors
+import com.opensky.android.ui.theme.OpenSkyTheme
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,24 +34,35 @@ class MainActivity : FragmentActivity() {
         val prefs = OpenSkyApp.instance.prefs
 
         setContent {
-            MaterialTheme {
+            OpenSkyTheme {
                 var tab by remember { mutableIntStateOf(0) }
                 val tabs = listOf(
-                    "Home" to Icons.Default.Home,
+                    "Bar" to Icons.Default.Home,
                     "Voice ID" to Icons.Default.Mic,
                     "Security" to Icons.Default.Lock,
-                    "AI & API" to Icons.Default.Settings
+                    "Settings" to Icons.Default.Settings
                 )
 
                 Scaffold(
+                    containerColor = OpenSkyColors.SurfaceBottom,
                     bottomBar = {
-                        NavigationBar {
+                        NavigationBar(
+                            containerColor = OpenSkyColors.SurfaceSolid,
+                            contentColor = OpenSkyColors.Text
+                        ) {
                             tabs.forEachIndexed { index, (label, icon) ->
                                 NavigationBarItem(
                                     selected = tab == index,
                                     onClick = { tab = index },
                                     icon = { Icon(icon, contentDescription = label) },
-                                    label = { Text(label) }
+                                    label = { Text(label) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = OpenSkyColors.OnLight,
+                                        selectedTextColor = OpenSkyColors.Text,
+                                        indicatorColor = OpenSkyColors.Primary,
+                                        unselectedIconColor = OpenSkyColors.Text3,
+                                        unselectedTextColor = OpenSkyColors.Text3
+                                    )
                                 )
                             }
                         }
