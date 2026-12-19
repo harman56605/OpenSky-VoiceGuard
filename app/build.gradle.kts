@@ -12,8 +12,8 @@ android {
         applicationId = "com.opensky.android"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.2.0"
+        versionCode = 5
+        versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -38,8 +38,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             val ksFile = rootProject.file("release.jks")
             if (ksFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")

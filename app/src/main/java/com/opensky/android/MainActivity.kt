@@ -5,6 +5,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
@@ -22,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import com.opensky.android.ui.AiSettingsScreen
+import com.opensky.android.ui.LogsScreen
 import com.opensky.android.ui.MainScreen
 import com.opensky.android.ui.SecuritySettingsScreen
 import com.opensky.android.ui.VoiceEnrollScreen
@@ -38,9 +40,10 @@ class MainActivity : FragmentActivity() {
                 var tab by remember { mutableIntStateOf(0) }
                 val tabs = listOf(
                     "Bar" to Icons.Default.Home,
-                    "Voice ID" to Icons.Default.Mic,
+                    "Voice" to Icons.Default.Mic,
                     "Security" to Icons.Default.Lock,
-                    "Settings" to Icons.Default.Settings
+                    "Settings" to Icons.Default.Settings,
+                    "Logs" to Icons.Default.BugReport
                 )
 
                 Scaffold(
@@ -74,6 +77,7 @@ class MainActivity : FragmentActivity() {
                             1 -> VoiceEnrollScreen(prefs)
                             2 -> SecuritySettingsScreen(prefs)
                             3 -> AiSettingsScreen(prefs)
+                            4 -> LogsScreen()
                         }
                     }
                 }

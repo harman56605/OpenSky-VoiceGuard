@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognitionListener
@@ -72,7 +73,9 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.opensky.android.agent.AgentEngine
 import com.opensky.android.agent.AgentStepOutcome
+import com.opensky.android.debug.CrashLogger
 import com.opensky.android.security.SecurePrefs
+import com.opensky.android.service.FloatingBarService
 import com.opensky.android.service.OpenSkyAccessibilityService
 import com.opensky.android.ui.theme.OpenSkyColors
 import com.opensky.android.voice.AudioRecorder
@@ -88,6 +91,7 @@ fun MainScreen(prefs: SecurePrefs) {
     val recorder = remember { AudioRecorder() }
 
     val accConnected by OpenSkyAccessibilityService.isConnected.collectAsState()
+    val overlayRunning by FloatingBarService.isRunning.collectAsState()
     var commandText by remember { mutableStateOf("") }
     var statusOutput by remember { mutableStateOf("Say what you need, or type below.") }
     var statusColor by remember { mutableStateOf(OpenSkyColors.Text2) }
@@ -417,6 +421,62 @@ fun MainScreen(prefs: SecurePrefs) {
                 fontSize = 14.sp,
                 lineHeight = 20.sp
             )
+        }
+
+        // Floating Skydive/Opensky Bar Over Other Apps
+        Surface(
+            color = OpenSkyColors.Fill,
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, OpenSkyColors.Line, RoundedCornerShape(18.dp))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    if (overlayRunning) "Floating bar is active" else "Floating bar over apps",
+                    color = if (overlayRunning) OpenSkyColors.Ok else OpenSkyColors.Ice,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Keep a draggable Opensky pill bar on top of every app, like Skydive on desktop.",
+                    color = OpenSkyColors.Text2,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = {
+                        try {
+                            if (overlayRunning) {
+                                context.stopService(Intent(context, FloatingBarService::class.java))
+                            } else if (!Settings.canDrawOverlays(context)) {
+                                CrashLogger.log("OVERLAY", "Requesting SYSTEM_ALERT_WINDOW permission")
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                context.startActivity(intent)
+                            } else {
+                                context.startService(Intent(context, FloatingBarService::class.java))
+                            }
+                        } catch (t: Throwable) {
+                            CrashLogger.log("OVERLAY_ERR", "${t.javaClass.simpleName}: ${t.message}")
+                            statusColor = OpenSkyColors.Warn
+                            statusOutput = "Floating bar error: ${t.message}"
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (overlayRunning) OpenSkyColors.Stop else OpenSkyColors.Primary,
+                        contentColor = OpenSkyColors.OnLight
+                    )
+                ) {
+                    Text(
+                        if (overlayRunning) "Stop floating bar" else "Turn on floating bar",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
 
         // Control & Protection Status Card
