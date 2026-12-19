@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">OpenSky VoiceGuard</string>
+    <string name="accessibility_service_label">OpenSky VoiceGuard Control</string>
+    <string name="accessibility_service_description">Executes voice-verified commands on your phone. Never logs keystrokes, never reads password fields, and pauses automatically on protected payment/banking apps.</string>
+</resources>
